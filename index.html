@@ -561,7 +561,10 @@ async function getDl() {
   try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
   return dl;
 }
+const AB = window.AndroidBridge;
+const toB64 = async data => { const buf = data instanceof Blob ? await data.arrayBuffer() : new TextEncoder().encode(String(data)).buffer; const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
 async function saveFile(name, data) {
+  if (AB && AB.save) { try { const r = AB.save(name, await toB64(data)); toast(r || 'Saved to Downloads/' + name); } catch (e) { toast('Could not save: ' + e.message, true); } return; }
   const d = await getDl();
   if (d) {
     const ext = (name.split('.').pop() || '').toLowerCase();
@@ -576,7 +579,7 @@ async function saveFile(name, data) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
   toast('Downloading ' + name);
 }
-const copy = txt => navigator.clipboard.writeText(txt).then(() => toast('Copied')).catch(() => toast('Copy was blocked - select the text and copy it', true));
+const copy = txt => (AB && AB.copy) ? (AB.copy(String(txt)), toast('Copied')) : navigator.clipboard.writeText(txt).then(() => toast('Copied')).catch(() => toast('Copy was blocked - select the text and copy it', true));
 
 /* ---------- tabs ---------- */
 const views = ['fix', 'compare', 'extract'];
